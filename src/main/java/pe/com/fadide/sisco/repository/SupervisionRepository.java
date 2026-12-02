@@ -32,6 +32,8 @@ public interface SupervisionRepository extends JpaRepository<Supervision, Long>,
 
     long countByUsuario_Correo(String correo);
 
+    boolean existsByUsuario_IdUsuario(Long idUsuario);
+
     @Query("select count(s) from Supervision s where s.fechaRegistro >= :desde")
     long contarDesde(@Param("desde") LocalDate desde);
 

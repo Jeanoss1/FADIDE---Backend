@@ -16,9 +16,18 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
 
     boolean existsByRol_IdRol(Long idRol);
 
+    long countByRol_IdRol(Long idRol);
+
+    long countByRol_NombreAndActivoTrue(String nombreRol);
+
+    boolean existsByCorreoAndIdUsuarioNot(String correo, Long idUsuario);
+
     boolean existsByDocumentoAndRol_Nombre(String documento, String nombreRol);
 
     long countByActivoTrue();
 
     List<Usuario> findByRol_NombreOrderByNombreCompleto(String nombreRol);
+
+    // Destinatarios de las notificaciones: usuarios activos de los roles indicados
+    List<Usuario> findByRol_NombreInAndActivoTrue(java.util.Collection<String> roles);
 }

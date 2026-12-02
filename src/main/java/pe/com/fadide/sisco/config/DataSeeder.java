@@ -26,15 +26,11 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        Rol admin = rolRepository.findByNombre("ADMIN")
-                .orElseGet(() -> rolRepository.save(Rol.builder().nombre("ADMIN").build()));
-        rolRepository.findByNombre("GESTOR")
-                .orElseGet(() -> rolRepository.save(Rol.builder().nombre("GESTOR").build()));
-        rolRepository.findByNombre("SUPERVISOR")
-                .orElseGet(() -> rolRepository.save(Rol.builder().nombre("SUPERVISOR").build()));
+        Rol admin = rol("ADMIN", "Acceso total: usuarios, roles, auditoría y todos los módulos");
+        rol("GESTOR", "Gestión contractual: clientes, obras, licencias, contratos, pagos y penalidades");
+        rol("SUPERVISOR", "Trabajo de campo: supervisiones, observaciones y evidencias");
         // Rol asignado a quien se autoregistra desde el portal público
-        rolRepository.findByNombre("CLIENTE")
-                .orElseGet(() -> rolRepository.save(Rol.builder().nombre("CLIENTE").build()));
+        rol("CLIENTE", "Portal Mi Obra: consulta el avance de sus obras");
 
         if (usuarioRepository.findByCorreo(adminCorreo).isEmpty()) {
             usuarioRepository.save(Usuario.builder()
@@ -46,5 +42,16 @@ public class DataSeeder implements CommandLineRunner {
                     .rol(admin)
                     .build());
         }
+    }
+
+    // Crea el rol si no existe y completa su descripción si está vacía
+    private Rol rol(String nombre, String descripcion) {
+        Rol rol = rolRepository.findByNombre(nombre)
+                .orElseGet(() -> rolRepository.save(Rol.builder().nombre(nombre).build()));
+        if (rol.getDescripcion() == null) {
+            rol.setDescripcion(descripcion);
+            rol = rolRepository.save(rol);
+        }
+        return rol;
     }
 }
