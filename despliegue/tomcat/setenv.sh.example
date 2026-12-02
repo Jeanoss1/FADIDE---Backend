@@ -28,6 +28,14 @@ export CORS_ALLOWED_ORIGINS="http://192.168.56.30"
 export ADMIN_CORREO="admin@fadide.com"
 export ADMIN_PASSWORD="CAMBIAR_password_del_admin"
 
+# ---------- Archivos de evidencia (imágenes, PDF, Word, Excel...) ----------
+export EVIDENCIAS_DIR="/var/lib/sisco/evidencias"
+
+# ---------- Notificaciones por correo (opcional; sin SMTP quedan solo dentro de la app) ----------
+export MAIL_ENABLED="false"
+# export MAIL_HOST="smtp.gmail.com"; export MAIL_PORT="587"; export MAIL_SMTP_AUTH="true"; export MAIL_STARTTLS="true"
+# export MAIL_USERNAME="cuenta@gmail.com"; export MAIL_PASSWORD="contraseña_de_aplicacion"
+
 # ---------- Otros ----------
 export SHOW_SQL="false"
 

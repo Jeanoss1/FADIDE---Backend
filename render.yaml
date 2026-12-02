@@ -1,0 +1,69 @@
+# =====================================================================================
+# SISCO / FADIDE · Escenario 5 (nube): Blueprint de Render (infraestructura como código)
+#
+#   sisco-api   Web Service (Docker) · Apache Tomcat 11 + sisco.war       https://sisco-api.onrender.com/sisco
+#   sisco-web   Static Site · build de producción de Angular (CDN)        https://sisco-web.onrender.com
+#   Base de datos: servidor PostgreSQL administrado ya existente en el workspace; SISCO usa su
+#   propio esquema "sisco" (DB_SCHEMA), separado de los datos de otros proyectos.
+#
+# Las credenciales no están en este archivo: Render las inyecta desde la base de datos
+# (fromDatabase) y genera la clave JWT (generateValue).
+# =====================================================================================
+services:
+  - type: web
+    name: sisco-api
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: feature/evaluacion-final
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /sisco/v3/api-docs
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: dinopark-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: dinopark-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: dinopark-db, property: database }
+      - key: DB_USERNAME
+        fromDatabase: { name: dinopark-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: dinopark-db, property: password }
+      - key: DB_SCHEMA
+        value: sisco
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION_MS
+        value: "28800000"
+      # Origen real del frontend en Render (CORS); el patrón cubre un posible sufijo en el nombre
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://sisco-web.onrender.com,https://sisco-web-*.onrender.com
+      - key: CARGAR_DATOS_DEMO
+        value: "true"
+      - key: SHOW_SQL
+        value: "false"
+      - key: MAIL_ENABLED
+        value: "false"
+
+  - type: web
+    name: sisco-web
+    runtime: static
+    repo: https://github.com/Jeanoss1/FADIDE---Frontend
+    branch: feature/evaluacion-final
+    buildCommand: sed -i "s#__API_URL__#$API_URL#" src/environments/environment.render.ts && npm ci && npx ng build --configuration render
+    staticPublishPath: dist/sisco-frontend/browser
+    envVars:
+      - key: API_URL
+        value: https://sisco-api.onrender.com/sisco/api
+    # Rutas internas de Angular: cualquier ruta se sirve con index.html (equivale al .htaccess)
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
