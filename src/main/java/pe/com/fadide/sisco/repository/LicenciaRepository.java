@@ -30,6 +30,6 @@ public interface LicenciaRepository extends JpaRepository<Licencia, Long>, JpaSp
     @Query("select l from Licencia l where l.proyecto.idProyecto = :idProyecto")
     Optional<Licencia> buscarPorProyecto(@Param("idProyecto") Long idProyecto);
 
-    @Query("select l from Licencia l where l.fechaVencimiento between :desde and :hasta order by l.fechaVencimiento")
+    @Query("select l from Licencia l join fetch l.proyecto where l.fechaVencimiento between :desde and :hasta order by l.fechaVencimiento")
     List<Licencia> buscarPorVencer(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 }
