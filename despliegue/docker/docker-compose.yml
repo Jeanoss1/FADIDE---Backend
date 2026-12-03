@@ -49,8 +49,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION_MS: "28800000"
       CORS_ALLOWED_ORIGINS: http://localhost:8081,http://127.0.0.1:8081
-      ADMIN_CORREO: ${ADMIN_CORREO}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       SHOW_SQL: "false"
       CARGAR_DATOS_DEMO: ${CARGAR_DATOS_DEMO:-true}
       EVIDENCIAS_DIR: /var/lib/sisco/evidencias

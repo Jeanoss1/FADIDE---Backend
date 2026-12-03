@@ -24,9 +24,7 @@ export JWT_EXPIRATION_MS="28800000"
 # ---------- CORS: origen real del frontend (VM-Frontend) ----------
 export CORS_ALLOWED_ORIGINS="http://192.168.56.30"
 
-# ---------- Administrador inicial que crea DataSeeder ----------
-export ADMIN_CORREO="admin@fadide.com"
-export ADMIN_PASSWORD="CAMBIAR_password_del_admin"
+# Los usuarios (incluido el administrador) se cargan en la BD con datos-demo.sql
 
 # ---------- Archivos de evidencia (imágenes, PDF, Word, Excel...) ----------
 export EVIDENCIAS_DIR="/var/lib/sisco/evidencias"

@@ -58,8 +58,6 @@ if (-not (Test-Path $envFile)) {
 DB_USERNAME=sisco
 DB_PASSWORD=$(Clave 20)
 JWT_SECRET=$(Clave 48)
-ADMIN_CORREO=admin@fadide.com
-ADMIN_PASSWORD=Admin123.
 CARGAR_DATOS_DEMO=true
 "@ | Set-Content -Path $envFile -Encoding ascii
 }
