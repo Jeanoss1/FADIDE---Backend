@@ -12,6 +12,11 @@ public interface PenalidadRepository extends JpaRepository<Penalidad, Long>, Jpa
 
     boolean existsByContrato_IdContrato(Long idContrato);
 
+    // Mora ya aplicada en el contrato (para respetar el tope del 10 % del monto vigente)
+    @Query("select coalesce(sum(p.montoSoles), 0) from Penalidad p where p.contrato.idContrato = :idContrato "
+            + "and p.tipo = 'MORA' and upper(p.estado) <> 'CONDONADA'")
+    BigDecimal sumarMoraDelContrato(@org.springframework.data.repository.query.Param("idContrato") Long idContrato);
+
     @Query("select coalesce(sum(p.montoUit), 0) from Penalidad p where upper(p.estado) = 'APLICADA'")
     BigDecimal sumarUitAplicadas();
 }

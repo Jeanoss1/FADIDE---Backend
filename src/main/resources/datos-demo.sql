@@ -128,12 +128,19 @@ BEGIN
         (75000.00, hoy - 5, 'REGISTRADO', FALSE, t6),
         (28500.00, hoy - 175, 'PAGADO', TRUE, t7);
 
-    -- ---------- Penalidades (en UIT) ----------
-    INSERT INTO penalidades (monto_uit, fecha_aplicacion, motivo, estado, id_contrato) VALUES
-        (0.5000, hoy - 70, 'Retraso de 5 días en el vaciado de losa del tercer piso', 'APLICADA', t1),
-        (0.2500, hoy - 40, 'Falta de señalización de seguridad en obra', 'PAGADA', t2),
-        (1.0000, hoy - 130, 'Paralización no justificada de los trabajos', 'APLICADA', t4),
-        (0.3000, hoy - 200, 'Entrega tardía del expediente de valorización', 'CONDONADA', t5);
+    -- ---------- Penalidades ----------
+    -- Mora (Reglamento de la Ley 32069, art. 120): diaria = 0,10 x monto / (F x plazo), F = 0,40 (<= 60 días) o 0,25 (> 60 días)
+    INSERT INTO penalidades (tipo, dias_atraso, monto_soles, monto_uit, fecha_aplicacion, motivo, estado, id_contrato)
+        SELECT 'MORA', 5, x.mora, round(x.mora / 5500, 4), hoy - 70,
+               'Retraso de 5 días en el vaciado de losa del tercer piso', 'APLICADA', t1
+        FROM (SELECT round(0.10 * monto_total / ((CASE WHEN fecha_fin - fecha_inicio <= 60 THEN 0.40 ELSE 0.25 END)
+                     * (fecha_fin - fecha_inicio)), 2) * 5 AS mora
+              FROM contratos WHERE id_contrato = t1) x;
+    -- Otras penalidades (en UIT, según las bases); monto en soles con UIT = S/ 5 500
+    INSERT INTO penalidades (tipo, monto_uit, monto_soles, fecha_aplicacion, motivo, estado, id_contrato) VALUES
+        ('OTRA', 0.2500, 1375.00, hoy - 40, 'Falta de señalización de seguridad en obra', 'PAGADA', t2),
+        ('OTRA', 1.0000, 5500.00, hoy - 130, 'Paralización no justificada de los trabajos', 'APLICADA', t4),
+        ('OTRA', 0.3000, 1650.00, hoy - 200, 'Entrega tardía del expediente de valorización', 'CONDONADA', t5);
 
     -- ---------- Supervisiones con observaciones y evidencias ----------
     INSERT INTO supervisiones (tipo_autor, fecha_registro, avance_porcentual, observaciones, evidencia_url, id_contrato, id_usuario)
