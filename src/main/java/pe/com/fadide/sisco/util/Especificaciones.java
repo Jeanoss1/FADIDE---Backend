@@ -12,7 +12,7 @@ import jakarta.persistence.criteria.Predicate;
 
 import org.springframework.data.jpa.domain.Specification;
 
-import pe.com.fadide.sisco.config.BadRequestException;
+import pe.com.fadide.sisco.exception.BadRequestException;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.model.Auditoria;
 import pe.com.fadide.sisco.model.Cliente;

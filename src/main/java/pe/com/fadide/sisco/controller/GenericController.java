@@ -1,11 +1,11 @@
-package pe.com.fadide.sisco.common.controller;
+package pe.com.fadide.sisco.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import pe.com.fadide.sisco.common.service.GenericService;
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.service.GenericService;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 
 import java.util.List;
 

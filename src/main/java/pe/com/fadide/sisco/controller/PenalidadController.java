@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import pe.com.fadide.sisco.dto.CalculoMoraDTO;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.dto.PageResponse;
 import pe.com.fadide.sisco.dto.PenalidadRequestDTO;
@@ -43,6 +44,13 @@ public class PenalidadController {
     @GetMapping("/{id}")
     public ResponseEntity<PenalidadResponseDTO> getById(@PathVariable Long id) {
         return ResponseEntity.ok(penalidadService.findById(id));
+    }
+
+    // Vista previa de la penalidad por mora: /calcular-mora?idContrato=1&diasAtraso=10
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
+    @GetMapping("/calcular-mora")
+    public ResponseEntity<CalculoMoraDTO> calcularMora(@RequestParam Long idContrato, @RequestParam Integer diasAtraso) {
+        return ResponseEntity.ok(penalidadService.calcularMora(idContrato, diasAtraso));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")

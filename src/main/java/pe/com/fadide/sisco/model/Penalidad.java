@@ -26,6 +26,18 @@ public class Penalidad {
     @Column(name = "monto_uit", nullable = false, precision = 10, scale = 4)
     private BigDecimal montoUit;
 
+    // MORA: penalidad por atraso calculada con la fórmula del Reglamento de la Ley N.° 32069 (art. 120)
+    // OTRA: otras penalidades establecidas en las bases, expresadas en UIT
+    @Size(max = 10, message = "El tipo no puede superar 10 caracteres")
+    @Column(name = "tipo", length = 10)
+    private String tipo;
+
+    @Column(name = "dias_atraso")
+    private Integer diasAtraso;
+
+    @Column(name = "monto_soles", precision = 14, scale = 2)
+    private BigDecimal montoSoles;
+
     @NotNull(message = "La fecha de aplicación es obligatoria")
     @Column(name = "fecha_aplicacion", nullable = false)
     private LocalDate fechaAplicacion;
