@@ -1,4 +1,4 @@
-<#
+﻿<#
   SISCO / FADIDE · Escenario 4 (Docker): compila el backend y el frontend, copia los
   artefactos a cada servidor y levanta los 3 contenedores.
 
@@ -8,8 +8,7 @@
     .\despliegue\docker\preparar.ps1 -SinCompilar                      # solo reconstruir contenedores
 #>
 param(
-    [string]$Frontend = $(if ($env:SISCO_FRONTEND) { $env:SISCO_FRONTEND } else {
-        Join-Path $HOME 'Documents\8vo Ciclo\Soluciones Web y Aplicaciones Distribuidas\FADIDE---Frontend' }),
+    [string]$Frontend = '',
     [switch]$SinCompilar
 )
 # 'Continue': Maven, npm y Docker escriben avisos en stderr que en Windows PowerShell 5.1
@@ -17,6 +16,16 @@ param(
 $ErrorActionPreference = 'Continue'
 $docker  = $PSScriptRoot
 $backend = (Resolve-Path (Join-Path $docker '..\..')).Path
+# Ubicación del frontend: parámetro, variable SISCO_FRONTEND o carpeta hermana del backend
+# (zip de entrega, clon de ambos repositorios o zips descargados de GitHub en la misma carpeta).
+if (-not $Frontend) {
+    $Frontend = if ($env:SISCO_FRONTEND) { $env:SISCO_FRONTEND } else {
+        # Carpetas hermanas 'frontend', 'FADIDE---Frontend' o 'FADIDE---Frontend-main' (zip descargado de GitHub)
+        @(@(Get-ChildItem (Split-Path $backend -Parent) -Directory | Where-Object { $_.Name -like '*rontend*' } |
+            ForEach-Object { $_.FullName }) + (Join-Path $HOME 'Documents\8vo Ciclo\Soluciones Web y Aplicaciones Distribuidas\FADIDE---Frontend')) |
+            Where-Object { Test-Path (Join-Path $_ 'angular.json') } | Select-Object -First 1 }
+    if (-not $Frontend) { throw 'No se encontró el frontend: indique la ruta con -Frontend.' }
+}
 
 function Paso($texto) { Write-Host "`n==> $texto" -ForegroundColor DarkYellow }
 
@@ -29,7 +38,8 @@ if (-not $SinCompilar) {
     if (-not $env:JAVA_HOME) {
         $jbr = Get-ChildItem 'C:\Program Files\JetBrains' -Directory -ErrorAction SilentlyContinue |
                ForEach-Object { Join-Path $_.FullName 'jbr' } | Where-Object { Test-Path $_ } | Select-Object -First 1
-        if ($jbr) { $env:JAVA_HOME = $jbr } else { throw 'Defina JAVA_HOME (JDK 17 o superior).' }
+        if ($jbr) { $env:JAVA_HOME = $jbr }
+        elseif (-not (Get-Command java -ErrorAction SilentlyContinue)) { throw 'Instale un JDK 17 o superior y defina JAVA_HOME.' }
     }
     Push-Location $backend
     & .\mvnw.cmd -q -DskipTests clean package
@@ -38,6 +48,11 @@ if (-not $SinCompilar) {
 
     Paso "Compilando el frontend (ng build --configuration docker) en $Frontend"
     Push-Location $Frontend
+    if (-not (Test-Path 'node_modules')) {
+        Paso 'Instalando dependencias del frontend (npm ci, solo la primera vez)'
+        npm ci
+        if ($LASTEXITCODE -ne 0) { Pop-Location; throw 'Falló npm ci (¿Node.js instalado?).' }
+    }
     npx ng build --configuration docker
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw 'Falló la compilación del frontend.' }
     Pop-Location
