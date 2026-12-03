@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

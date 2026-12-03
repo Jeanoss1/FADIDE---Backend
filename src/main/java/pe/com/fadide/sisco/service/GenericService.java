@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.common.service;
+package pe.com.fadide.sisco.service;
 
 import java.util.List;
 import java.util.Optional;

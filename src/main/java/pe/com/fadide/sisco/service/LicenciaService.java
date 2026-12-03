@@ -7,9 +7,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import pe.com.fadide.sisco.config.BadRequestException;
-import pe.com.fadide.sisco.config.ConflictException;
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.exception.BadRequestException;
+import pe.com.fadide.sisco.exception.ConflictException;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.dto.LicenciaRequest;
 import pe.com.fadide.sisco.dto.LicenciaResponse;

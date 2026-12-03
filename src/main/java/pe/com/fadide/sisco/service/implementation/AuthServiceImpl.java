@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -10,8 +10,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import pe.com.fadide.sisco.config.BadRequestException;
-import pe.com.fadide.sisco.config.ConflictException;
+import pe.com.fadide.sisco.exception.BadRequestException;
+import pe.com.fadide.sisco.exception.ConflictException;
 import pe.com.fadide.sisco.dto.GoogleLoginRequestDTO;
 import pe.com.fadide.sisco.dto.LoginRequestDTO;
 import pe.com.fadide.sisco.dto.LoginResponseDTO;

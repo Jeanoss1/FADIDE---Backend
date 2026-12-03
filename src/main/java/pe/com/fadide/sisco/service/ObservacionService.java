@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 import pe.com.fadide.sisco.dto.ObservacionRequest;
 import pe.com.fadide.sisco.dto.ObservacionResponse;
 import pe.com.fadide.sisco.model.Observacion;

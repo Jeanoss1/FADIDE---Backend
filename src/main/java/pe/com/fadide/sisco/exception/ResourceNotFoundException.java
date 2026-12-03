@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.config;
+package pe.com.fadide.sisco.exception;
 
 public class ResourceNotFoundException extends RuntimeException {
     public ResourceNotFoundException(String message) {
