@@ -1,6 +1,7 @@
 package pe.com.fadide.sisco.util;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import pe.com.fadide.sisco.config.BadRequestException;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
+import pe.com.fadide.sisco.model.Auditoria;
 import pe.com.fadide.sisco.model.Cliente;
 import pe.com.fadide.sisco.model.Contratista;
 import pe.com.fadide.sisco.model.Contrato;
@@ -184,6 +186,33 @@ public final class Especificaciones {
             if (f.tieneEstado()) {
                 // estado = ACTIVO / INACTIVO
                 p.add(cb.equal(root.get("activo"), "ACTIVO".equalsIgnoreCase(f.estado().trim())));
+            }
+            return cb.and(p.toArray(Predicate[]::new));
+        };
+    }
+
+    // Auditoría: texto en usuario, entidad o detalle; estado = acción; rango de fechas sobre la fecha y hora
+    public static Specification<Auditoria> auditoria(FiltroBusqueda f, String entidad) {
+        return (root, query, cb) -> {
+            List<Predicate> p = new ArrayList<>();
+            if (f.tieneTexto()) {
+                p.add(cb.or(contiene(cb, root.get("usuario"), f), contiene(cb, root.get("entidad"), f),
+                        contiene(cb, root.get("detalle"), f)));
+            }
+            if (f.tieneEstado()) {
+                p.add(cb.equal(root.get("accion"), f.estado().trim().toUpperCase()));
+            }
+            if (entidad != null && !entidad.isBlank()) {
+                p.add(cb.equal(root.get("entidad"), entidad.trim()));
+            }
+            if (f.desde() != null && f.hasta() != null && f.hasta().isBefore(f.desde())) {
+                throw new BadRequestException("La fecha 'hasta' no puede ser anterior a la fecha 'desde'");
+            }
+            if (f.desde() != null) {
+                p.add(cb.greaterThanOrEqualTo(root.get("fecha"), f.desde().atStartOfDay()));
+            }
+            if (f.hasta() != null) {
+                p.add(cb.lessThanOrEqualTo(root.get("fecha"), f.hasta().atTime(LocalTime.MAX)));
             }
             return cb.and(p.toArray(Predicate[]::new));
         };

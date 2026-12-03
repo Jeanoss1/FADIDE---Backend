@@ -18,6 +18,7 @@ import pe.com.fadide.sisco.model.Contrato;
 import pe.com.fadide.sisco.model.Penalidad;
 import pe.com.fadide.sisco.repository.ContratoRepository;
 import pe.com.fadide.sisco.repository.PenalidadRepository;
+import pe.com.fadide.sisco.service.NotificacionService;
 import pe.com.fadide.sisco.service.PenalidadService;
 import pe.com.fadide.sisco.util.Especificaciones;
 
@@ -27,6 +28,7 @@ public class PenalidadServiceImpl implements PenalidadService {
 
     private final PenalidadRepository penalidadRepository;
     private final ContratoRepository contratoRepository;
+    private final NotificacionService notificacionService;
 
     @Override
     public List<PenalidadResponseDTO> findAll() {
@@ -57,7 +59,13 @@ public class PenalidadServiceImpl implements PenalidadService {
                 .contrato(contrato)
                 .build();
 
-        return toResponse(penalidadRepository.save(penalidad));
+        Penalidad guardada = penalidadRepository.save(penalidad);
+        notificacionService.notificarRoles(java.util.Set.of("ADMIN", "GESTOR"), "PENALIDAD_APLICADA",
+                "Penalidad en " + contrato.getNumeroContrato(),
+                "Se registró una penalidad de " + guardada.getMontoUit() + " UIT en el contrato "
+                        + contrato.getNumeroContrato() + ". Motivo: " + guardada.getMotivo(),
+                "/pages/penalidad", null);
+        return toResponse(guardada);
     }
 
     private PenalidadResponseDTO toResponse(Penalidad p) {

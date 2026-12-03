@@ -49,6 +49,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+		<!-- Notificaciones por correo electrónico (SMTP configurable por variables de entorno) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 
 		<!-- Tomcat embebido solo para desarrollo: en el WAR lo provee el Tomcat 11 del servidor -->
 		<dependency>

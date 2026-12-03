@@ -31,17 +31,20 @@ public class SupervisionService {
     private final ObservacionRepository observacionRepository;
     private final EvidenciaRepository evidenciaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final NotificacionService notificacionService;
 
     public SupervisionService(SupervisionRepository supervisionRepository,
                               ContratoRepository contratoRepository,
                               ObservacionRepository observacionRepository,
                               EvidenciaRepository evidenciaRepository,
-                              UsuarioRepository usuarioRepository) {
+                              UsuarioRepository usuarioRepository,
+                              NotificacionService notificacionService) {
         this.supervisionRepository = supervisionRepository;
         this.contratoRepository = contratoRepository;
         this.observacionRepository = observacionRepository;
         this.evidenciaRepository = evidenciaRepository;
         this.usuarioRepository = usuarioRepository;
+        this.notificacionService = notificacionService;
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +79,14 @@ public class SupervisionService {
                 .usuario(autor)
                 .tipoAutor(autor.getRol().getNombre())
                 .build();
-        return SupervisionResponse.from(supervisionRepository.save(supervision));
+        Supervision guardada = supervisionRepository.save(supervision);
+        // El gestor ve el avance en el detalle del contrato (para la conformidad de pagos)
+        notificacionService.notificarRoles(java.util.Set.of("ADMIN", "GESTOR"), "SUPERVISION_REGISTRADA",
+                "Supervisión en " + guardada.getContrato().getNumeroContrato(),
+                autor.getNombreCompleto() + " registró una supervisión con " + request.avance() + " % de avance físico en el contrato "
+                        + guardada.getContrato().getNumeroContrato() + ".",
+                "/pages/contrato/detail/" + guardada.getContrato().getIdContrato(), null);
+        return SupervisionResponse.from(guardada);
     }
 
     @Transactional

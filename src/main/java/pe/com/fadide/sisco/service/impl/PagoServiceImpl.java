@@ -19,6 +19,7 @@ import pe.com.fadide.sisco.model.Contrato;
 import pe.com.fadide.sisco.model.Pago;
 import pe.com.fadide.sisco.repository.ContratoRepository;
 import pe.com.fadide.sisco.repository.PagoRepository;
+import pe.com.fadide.sisco.service.NotificacionService;
 import pe.com.fadide.sisco.service.PagoService;
 import pe.com.fadide.sisco.util.Especificaciones;
 
@@ -28,6 +29,7 @@ public class PagoServiceImpl implements PagoService {
 
     private final PagoRepository pagoRepository;
     private final ContratoRepository contratoRepository;
+    private final NotificacionService notificacionService;
 
     @Override
     public List<PagoResponseDTO> findAll() {
@@ -73,7 +75,15 @@ public class PagoServiceImpl implements PagoService {
                 .contrato(contrato)
                 .build();
 
-        return toResponse(pagoRepository.save(pago));
+        Pago guardado = pagoRepository.save(pago);
+        // Aviso al ADMIN y al GESTOR (quien lo registró no se notifica a sí mismo)
+        notificacionService.notificarRoles(java.util.Set.of("ADMIN", "GESTOR"), "PAGO_REGISTRADO",
+                "Pago registrado en " + contrato.getNumeroContrato(),
+                "Se registró un pago de S/ " + guardado.getMonto().setScale(2, java.math.RoundingMode.HALF_UP)
+                        + " en el contrato " + contrato.getNumeroContrato() + ". Saldo pendiente: S/ "
+                        + contrato.getMontoTotal().subtract(totalConEsteNuevo).setScale(2, java.math.RoundingMode.HALF_UP) + ".",
+                "/pages/contrato/detail/" + contrato.getIdContrato(), null);
+        return toResponse(guardado);
     }
 
     private PagoResponseDTO toResponse(Pago p) {

@@ -59,7 +59,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
+        // Patrones: permite orígenes exactos (http://192.168.56.30) o con comodín (https://sisco-*.onrender.com)
+        config.setAllowedOriginPatterns(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         // Necesario para que el navegador envíe y reciba la cookie HttpOnly (withCredentials)
@@ -86,7 +87,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         // ---------- Matriz de permisos por rol (actores del sistema) ----------
                         // Administración de usuarios y roles: solo ADMIN
-                        .requestMatchers("/api/usuarios/**", "/api/roles/**").hasRole("ADMIN")
+                        .requestMatchers("/api/usuarios/**", "/api/roles/**", "/api/auditoria/**").hasRole("ADMIN")
                         // Gestión contractual y financiera: ADMIN y GESTOR (el supervisor no accede)
                         .requestMatchers("/api/licencias/**", "/api/pagos/**", "/api/penalidades/**").hasAnyRole("ADMIN", "GESTOR")
                         // Contratos: el supervisor solo los lee para elegir el contrato de una supervisión
