@@ -1,0 +1,7 @@
+target/
+.idea/
+.vscode/
+.mcp.json
+despliegue/
+docs/
+*.iml

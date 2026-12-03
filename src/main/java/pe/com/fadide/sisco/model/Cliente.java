@@ -1,6 +1,6 @@
 package pe.com.fadide.sisco.model;
-
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 
 @Entity
@@ -10,6 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+
 public class Cliente {
 
     @Id
@@ -17,25 +18,22 @@ public class Cliente {
     @Column(name = "id_cliente")
     private Long idCliente;
 
-    @Column(name = "nombre_o_razon_social", nullable = false, length = 150)
-    private String nombreORazonSocial;
+    // Validación del modelo: Hibernate Validator la ejecuta antes de cada INSERT/UPDATE
+    @NotBlank(message = "La razón social es obligatoria")
+    @Size(max = 150, message = "La razón social no puede superar 150 caracteres")
+    @Column(name = "razon_social", nullable = false, length = 150)
+    private String razonSocial;
 
-    @Column(name = "tipo_documento", nullable = false, length = 20)
-    private String tipoDocumento; // DNI, RUC
+    @NotBlank(message = "El RUC es obligatorio")
+    @Pattern(regexp = "\\d{11}", message = "El RUC debe tener exactamente 11 dígitos")
+    @Column(name = "ruc", nullable = false, unique = true, length = 11)
+    private String ruc;
 
-    @Column(name = "numero_documento", nullable = false, unique = true, length = 20)
-    private String numeroDocumento;
-
+    @Size(max = 200, message = "La dirección no puede superar 200 caracteres")
     @Column(name = "direccion", length = 200)
     private String direccion;
 
+    @Size(max = 20, message = "El teléfono no puede superar 20 caracteres")
     @Column(name = "telefono", length = 20)
     private String telefono;
-
-    @Column(name = "correo", length = 100)
-    private String correo;
-
-    @Column(name = "activo", nullable = false)
-    @Builder.Default
-    private Boolean activo = true;
 }
