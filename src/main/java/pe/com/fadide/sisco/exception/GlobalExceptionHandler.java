@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.config;
+package pe.com.fadide.sisco.exception;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;

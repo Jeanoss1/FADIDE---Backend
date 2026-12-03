@@ -12,7 +12,10 @@ import java.time.LocalDate;
 @Builder
 public class PenalidadResponseDTO {
     private Long idPenalidad;
+    private String tipo;
+    private Integer diasAtraso;
     private BigDecimal montoUit;
+    private BigDecimal montoSoles;
     private LocalDate fechaAplicacion;
     private String motivo;
     private String estado;

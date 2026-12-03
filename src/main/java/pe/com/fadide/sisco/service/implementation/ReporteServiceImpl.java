@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -17,7 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import pe.com.fadide.sisco.config.BadRequestException;
+import pe.com.fadide.sisco.exception.BadRequestException;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.dto.OpcionResponse;
 import pe.com.fadide.sisco.dto.TablaReporte;

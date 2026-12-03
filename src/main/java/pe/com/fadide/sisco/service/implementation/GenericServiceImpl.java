@@ -1,8 +1,8 @@
-package pe.com.fadide.sisco.common.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import pe.com.fadide.sisco.common.service.GenericService;
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.service.GenericService;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 
 import java.util.List;
 import java.util.Optional;

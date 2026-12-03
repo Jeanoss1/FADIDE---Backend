@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -9,8 +9,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
-import pe.com.fadide.sisco.config.BadRequestException;
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.exception.BadRequestException;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 import pe.com.fadide.sisco.dto.ArchivoDescarga;
 import pe.com.fadide.sisco.dto.ArchivoGuardado;
 import pe.com.fadide.sisco.dto.EvidenciaPenalidadResponseDTO;

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import pe.com.fadide.sisco.config.BadRequestException;
+import pe.com.fadide.sisco.exception.BadRequestException;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.dto.OpcionResponse;
 import pe.com.fadide.sisco.dto.TablaReporte;

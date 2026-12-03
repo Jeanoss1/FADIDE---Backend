@@ -1,4 +1,4 @@
-package pe.com.fadide.sisco.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,8 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import pe.com.fadide.sisco.config.BadRequestException;
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.exception.BadRequestException;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 import pe.com.fadide.sisco.dto.ArchivoGuardado;
 import pe.com.fadide.sisco.model.TipoArchivo;
 import pe.com.fadide.sisco.service.AlmacenamientoService;

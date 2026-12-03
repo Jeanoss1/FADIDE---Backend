@@ -1,9 +1,9 @@
-package pe.com.fadide.sisco.service.impl;
+package pe.com.fadide.sisco.service.implementation;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pe.com.fadide.sisco.config.ResourceNotFoundException;
+import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 import pe.com.fadide.sisco.dto.ContratoResponseDTO;
 import pe.com.fadide.sisco.dto.EvidenciaResponse;
 import pe.com.fadide.sisco.dto.LicenciaResponse;
