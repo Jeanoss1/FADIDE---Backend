@@ -54,7 +54,7 @@ services:
     staticPublishPath: dist/sisco-frontend/browser
     envVars:
       - key: API_URL
-        value: https://sisco-api.onrender.com/sisco/api
+        value: https://sisco-api-kcr9.onrender.com/sisco/api
     # Rutas internas de Angular: cualquier ruta se sirve con index.html (equivale al .htaccess)
     routes:
       - type: rewrite
