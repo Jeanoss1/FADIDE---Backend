@@ -12,13 +12,34 @@
 -- 6 meses, licencias por vencer en 30 días) siempre muestra datos vigentes el día de la demo.
 -- Todos los nombres y RUC son ficticios.
 --
--- Usuarios de prueba que crea (contraseñas cifradas con BCrypt):
+-- Usuarios de prueba que crea (contraseñas cifradas con BCrypt; el código Java no contiene usuarios):
+--   admin@fadide.com       Admin123.        (rol ADMIN)
 --   gestor@fadide.com      Gestor123.       (rol GESTOR)
 --   supervisor@fadide.com  Supervisor123.   (rol SUPERVISOR)
 --   supervisor2@fadide.com Supervisor123.   (rol SUPERVISOR)
--- El administrador lo crea DataSeeder con ADMIN_CORREO / ADMIN_PASSWORD.
+-- Los usuarios se insertan siempre (ON CONFLICT), aunque los datos de negocio ya existan.
 -- =====================================================================================
 
+-- ---------- Roles y usuarios (se ejecuta siempre; idempotente) ----------
+INSERT INTO roles (nombre, descripcion) VALUES
+    ('ADMIN', 'Acceso total: usuarios, roles, auditoría y todos los módulos'),
+    ('GESTOR', 'Gestión contractual: clientes, obras, licencias, contratos, pagos y penalidades'),
+    ('SUPERVISOR', 'Trabajo de campo: supervisiones, observaciones y evidencias'),
+    ('CLIENTE', 'Portal Mi Obra: consulta el avance de sus obras')
+ON CONFLICT (nombre) DO NOTHING;
+
+INSERT INTO usuarios (nombre_completo, correo, documento, password, activo, id_rol)
+SELECT v.nombre, v.correo, v.documento, v.hash, TRUE, r.id_rol
+FROM (VALUES
+    ('Administrador SISCO',   'admin@fadide.com',       '00000000', '$2a$10$haIDmfcWzwouuOX9snt7TOlRwWKekKF4B4cwVUSHhJk82FAsH1ZfS', 'ADMIN'),
+    ('Lucía Vargas Céspedes', 'gestor@fadide.com',      '45871236', '$2a$10$qxg7UJqm86PpNtPJylb2iO334XbR.u16aCkOQ5PPFfYFCPLrMIKzC', 'GESTOR'),
+    ('Carlos Huamán Rojas',   'supervisor@fadide.com',  '47125893', '$2a$10$COItFreV3NRAZk8GcnroKeP2ZSsegz2ClA3J4xbjBGZHbbXTVxdyu', 'SUPERVISOR'),
+    ('Rosa Chávez Llanos',    'supervisor2@fadide.com', '46239871', '$2a$10$COItFreV3NRAZk8GcnroKeP2ZSsegz2ClA3J4xbjBGZHbbXTVxdyu', 'SUPERVISOR')
+) AS v(nombre, correo, documento, hash, rol)
+JOIN roles r ON r.nombre = v.rol
+ON CONFLICT (correo) DO NOTHING;
+
+-- ---------- Datos de negocio (solo la primera vez) ----------
 DO $$
 DECLARE
     hoy DATE := CURRENT_DATE;
@@ -41,14 +62,7 @@ BEGIN
         RAISE EXCEPTION 'Faltan los roles: arranque primero el backend para que DataSeeder los cree.';
     END IF;
 
-    -- ---------- Usuarios ----------
-    INSERT INTO usuarios (nombre_completo, correo, documento, password, activo, id_rol) VALUES
-        ('Lucía Vargas Céspedes', 'gestor@fadide.com', '45871236', '$2a$10$qxg7UJqm86PpNtPJylb2iO334XbR.u16aCkOQ5PPFfYFCPLrMIKzC', TRUE, r_gestor)
-    ON CONFLICT (correo) DO NOTHING;
-    INSERT INTO usuarios (nombre_completo, correo, documento, password, activo, id_rol) VALUES
-        ('Carlos Huamán Rojas', 'supervisor@fadide.com', '47125893', '$2a$10$COItFreV3NRAZk8GcnroKeP2ZSsegz2ClA3J4xbjBGZHbbXTVxdyu', TRUE, r_supervisor),
-        ('Rosa Chávez Llanos', 'supervisor2@fadide.com', '46239871', '$2a$10$COItFreV3NRAZk8GcnroKeP2ZSsegz2ClA3J4xbjBGZHbbXTVxdyu', TRUE, r_supervisor)
-    ON CONFLICT (correo) DO NOTHING;
+    -- Usuarios: ya insertados arriba
     SELECT id_usuario INTO u_sup1 FROM usuarios WHERE correo = 'supervisor@fadide.com';
     SELECT id_usuario INTO u_sup2 FROM usuarios WHERE correo = 'supervisor2@fadide.com';
 
