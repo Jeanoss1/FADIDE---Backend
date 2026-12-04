@@ -1,5 +1,9 @@
 package pe.com.fadide.sisco.service.implementation;
 
+import pe.com.fadide.sisco.repository.ProyectoRepository;
+import pe.com.fadide.sisco.model.Proyecto;
+import java.util.List;
+import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.util.Set;
 
@@ -27,12 +31,28 @@ public class NotificacionServiceImpl implements NotificacionService {
     private final NotificacionRepository notificacionRepository;
     private final UsuarioRepository usuarioRepository;
     private final CorreoService correoService;
+    private final ProyectoRepository proyectoRepository;
 
     @Override
     @Transactional
     public void notificarRoles(Set<String> roles, String tipo, String titulo, String mensaje, String ruta, String clave) {
+        enviar(usuarioRepository.findByRol_NombreInAndActivoTrue(roles), tipo, titulo, mensaje, ruta, clave);
+    }
+
+    @Override
+    @Transactional
+    public void notificarObra(Long idProyecto, String tipo, String titulo, String mensaje, String ruta, String clave) {
+        List<Usuario> destinatarios = new ArrayList<>(usuarioRepository.findByRol_NombreInAndActivoTrue(Set.of("ADMIN")));
+        proyectoRepository.findById(idProyecto)
+                .map(Proyecto::getGestor)
+                .filter(g -> Boolean.TRUE.equals(g.getActivo()))
+                .ifPresent(destinatarios::add);
+        enviar(destinatarios, tipo, titulo, mensaje, ruta, clave);
+    }
+
+    private void enviar(List<Usuario> destinatarios, String tipo, String titulo, String mensaje, String ruta, String clave) {
         String autor = usuarioActual();
-        for (Usuario destinatario : usuarioRepository.findByRol_NombreInAndActivoTrue(roles)) {
+        for (Usuario destinatario : destinatarios) {
             // Quien realizó la acción no se notifica a sí mismo
             if (destinatario.getCorreo().equalsIgnoreCase(autor)) {
                 continue;

@@ -12,6 +12,7 @@ import pe.com.fadide.sisco.model.Observacion;
 import pe.com.fadide.sisco.model.Supervision;
 import pe.com.fadide.sisco.repository.ObservacionRepository;
 import pe.com.fadide.sisco.repository.SupervisionRepository;
+import pe.com.fadide.sisco.security.UsuarioActual;
 
 // Patrón Singleton: bean de Spring con una única instancia
 @Service
@@ -19,11 +20,14 @@ public class ObservacionService {
 
     private final ObservacionRepository observacionRepository;
     private final SupervisionRepository supervisionRepository;
+    private final UsuarioActual usuarioActual;
 
     public ObservacionService(ObservacionRepository observacionRepository,
-                              SupervisionRepository supervisionRepository) {
+                              SupervisionRepository supervisionRepository,
+                              UsuarioActual usuarioActual) {
         this.observacionRepository = observacionRepository;
         this.supervisionRepository = supervisionRepository;
+        this.usuarioActual = usuarioActual;
     }
 
     @Transactional(readOnly = true)
@@ -52,6 +56,7 @@ public class ObservacionService {
     @Transactional
     public ObservacionResponse actualizar(Long id, ObservacionRequest request) {
         Observacion observacion = buscar(id);
+        usuarioActual.verificarObraAsignada(observacion.getSupervision().getContrato().getProyecto());
         observacion.setDescripcion(request.descripcion().trim());
         observacion.setFecha(request.fecha());
         observacion.setSupervision(buscarSupervision(request.idSupervision()));
@@ -60,7 +65,9 @@ public class ObservacionService {
 
     @Transactional
     public void eliminar(Long id) {
-        observacionRepository.delete(buscar(id));
+        Observacion observacion = buscar(id);
+        usuarioActual.verificarObraAsignada(observacion.getSupervision().getContrato().getProyecto());
+        observacionRepository.delete(observacion);
     }
 
     private Observacion buscar(Long id) {
@@ -68,9 +75,12 @@ public class ObservacionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Observación no encontrada con id " + id));
     }
 
+    // Además de buscarla, verifica que la obra de la supervisión esté asignada al supervisor
     private Supervision buscarSupervision(Long idSupervision) {
-        return supervisionRepository.findById(idSupervision)
+        Supervision supervision = supervisionRepository.findById(idSupervision)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Supervisión no encontrada con id " + idSupervision));
+        usuarioActual.verificarObraAsignada(supervision.getContrato().getProyecto());
+        return supervision;
     }
 }

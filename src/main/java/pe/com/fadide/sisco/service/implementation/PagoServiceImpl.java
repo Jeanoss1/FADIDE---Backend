@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import pe.com.fadide.sisco.security.UsuarioActual;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.dto.PageResponse;
 import pe.com.fadide.sisco.dto.PagoRequestDTO;
@@ -30,10 +31,14 @@ public class PagoServiceImpl implements PagoService {
     private final PagoRepository pagoRepository;
     private final ContratoRepository contratoRepository;
     private final NotificacionService notificacionService;
+    private final UsuarioActual usuarioActual;
 
     @Override
+    @Transactional(readOnly = true)
     public List<PagoResponseDTO> findAll() {
+        // El gestor solo ve los pagos de los contratos de sus obras asignadas
         return pagoRepository.findAll().stream()
+                .filter(p -> usuarioActual.puedeVer(p.getContrato().getProyecto()))
                 .map(this::toResponse)
                 .toList();
     }
@@ -51,6 +56,8 @@ public class PagoServiceImpl implements PagoService {
         Contrato contrato = contratoRepository.findById(dto.getIdContrato())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Contrato no encontrado con ID: " + dto.getIdContrato()));
+        // Regla: el gestor solo registra pagos en contratos de sus obras asignadas
+        usuarioActual.verificarObraAsignada(contrato.getProyecto());
 
         // Regla: la suma de los pagos no puede superar el monto total del contrato
         BigDecimal pagosPrevios = pagoRepository.findByContrato_IdContrato(contrato.getIdContrato())
@@ -76,8 +83,8 @@ public class PagoServiceImpl implements PagoService {
                 .build();
 
         Pago guardado = pagoRepository.save(pago);
-        // Aviso al ADMIN y al GESTOR (quien lo registró no se notifica a sí mismo)
-        notificacionService.notificarRoles(java.util.Set.of("ADMIN", "GESTOR"), "PAGO_REGISTRADO",
+        // Aviso al ADMIN y al gestor de la obra (quien lo registró no se notifica a sí mismo)
+        notificacionService.notificarObra(contrato.getProyecto().getIdProyecto(), "PAGO_REGISTRADO",
                 "Pago registrado en " + contrato.getNumeroContrato(),
                 "Se registró un pago de S/ " + guardado.getMonto().setScale(2, java.math.RoundingMode.HALF_UP)
                         + " en el contrato " + contrato.getNumeroContrato() + ". Saldo pendiente: S/ "
@@ -101,6 +108,7 @@ public class PagoServiceImpl implements PagoService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<PagoResponseDTO> buscar(FiltroBusqueda filtro, Pageable pageable) {
-        return PageResponse.of(pagoRepository.findAll(Especificaciones.pagos(filtro), pageable), this::toResponse);
+        return PageResponse.of(pagoRepository.findAll(
+                usuarioActual.filtrar(Especificaciones.pagos(filtro), "contrato", "proyecto"), pageable), this::toResponse);
     }
 }

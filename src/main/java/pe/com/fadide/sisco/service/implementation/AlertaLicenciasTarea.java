@@ -3,7 +3,6 @@ package pe.com.fadide.sisco.service.implementation;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +26,6 @@ import pe.com.fadide.sisco.service.NotificacionService;
 @RequiredArgsConstructor
 public class AlertaLicenciasTarea {
 
-    private static final Set<String> DESTINATARIOS = Set.of("ADMIN", "GESTOR");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final LicenciaRepository licenciaRepository;
@@ -47,14 +45,14 @@ public class AlertaLicenciasTarea {
             LocalDate hoy = LocalDate.now();
             for (Licencia l : licenciaRepository.buscarPorVencer(hoy, hoy.plusDays(diasAnticipacion))) {
                 long dias = ChronoUnit.DAYS.between(hoy, l.getFechaVencimiento());
-                notificacionService.notificarRoles(DESTINATARIOS, "LICENCIA_POR_VENCER",
+                notificacionService.notificarObra(l.getProyecto().getIdProyecto(), "LICENCIA_POR_VENCER",
                         "Licencia por vencer: " + l.getNumero(),
                         "La licencia " + l.getNumero() + " de la obra " + l.getProyecto().getNombre() + " vence el "
                                 + l.getFechaVencimiento().format(FECHA) + (dias == 0 ? " (hoy)." : " (en " + dias + " días)."),
                         "/pages/licencia", "LICENCIA_POR_VENCER:" + l.getIdLicencia() + ":" + l.getFechaVencimiento());
             }
             for (Licencia l : licenciaRepository.buscarPorVencer(hoy.minusDays(diasAnticipacion), hoy.minusDays(1))) {
-                notificacionService.notificarRoles(DESTINATARIOS, "LICENCIA_VENCIDA",
+                notificacionService.notificarObra(l.getProyecto().getIdProyecto(), "LICENCIA_VENCIDA",
                         "Licencia vencida: " + l.getNumero(),
                         "La licencia " + l.getNumero() + " de la obra " + l.getProyecto().getNombre() + " venció el "
                                 + l.getFechaVencimiento().format(FECHA) + ". Gestione su renovación.",

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import pe.com.fadide.sisco.security.UsuarioActual;
 import pe.com.fadide.sisco.dto.CalculoMoraDTO;
 import pe.com.fadide.sisco.dto.FiltroBusqueda;
 import pe.com.fadide.sisco.dto.PageResponse;
@@ -34,6 +35,7 @@ public class PenalidadServiceImpl implements PenalidadService {
     private final PenalidadRepository penalidadRepository;
     private final ContratoRepository contratoRepository;
     private final NotificacionService notificacionService;
+    private final UsuarioActual usuarioActual;
 
     private static final String TIPO_MORA = "MORA";
     private static final String TIPO_OTRA = "OTRA";
@@ -44,8 +46,11 @@ public class PenalidadServiceImpl implements PenalidadService {
     private BigDecimal uit;
 
     @Override
+    @Transactional(readOnly = true)
     public List<PenalidadResponseDTO> findAll() {
+        // El gestor solo ve las penalidades de los contratos de sus obras asignadas
         return penalidadRepository.findAll().stream()
+                .filter(p -> usuarioActual.puedeVer(p.getContrato().getProyecto()))
                 .map(this::toResponse)
                 .toList();
     }
@@ -102,7 +107,7 @@ public class PenalidadServiceImpl implements PenalidadService {
         String detalle = TIPO_MORA.equals(tipo)
                 ? "Se registró una penalidad por mora de S/ " + montoSoles + " (" + dias + " días de atraso)"
                 : "Se registró una penalidad de " + montoUit + " UIT";
-        notificacionService.notificarRoles(java.util.Set.of("ADMIN", "GESTOR"), "PENALIDAD_APLICADA",
+        notificacionService.notificarObra(contrato.getProyecto().getIdProyecto(), "PENALIDAD_APLICADA",
                 "Penalidad en " + contrato.getNumeroContrato(),
                 detalle + " en el contrato " + contrato.getNumeroContrato() + ". Motivo: " + guardada.getMotivo(),
                 "/pages/penalidad", null);
@@ -153,9 +158,12 @@ public class PenalidadServiceImpl implements PenalidadService {
                 .build();
     }
 
+    // Además de buscarlo, verifica que el contrato sea de una obra asignada al gestor
     private Contrato buscarContrato(Long id) {
-        return contratoRepository.findById(id)
+        Contrato contrato = contratoRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contrato no encontrado con ID: " + id));
+        usuarioActual.verificarObraAsignada(contrato.getProyecto());
+        return contrato;
     }
 
     private PenalidadResponseDTO toResponse(Penalidad p) {
@@ -177,6 +185,7 @@ public class PenalidadServiceImpl implements PenalidadService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<PenalidadResponseDTO> buscar(FiltroBusqueda filtro, Pageable pageable) {
-        return PageResponse.of(penalidadRepository.findAll(Especificaciones.penalidades(filtro), pageable), this::toResponse);
+        return PageResponse.of(penalidadRepository.findAll(
+                usuarioActual.filtrar(Especificaciones.penalidades(filtro), "contrato", "proyecto"), pageable), this::toResponse);
     }
 }

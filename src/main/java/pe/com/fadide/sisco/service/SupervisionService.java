@@ -3,6 +3,7 @@ package pe.com.fadide.sisco.service;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ import pe.com.fadide.sisco.repository.EvidenciaRepository;
 import pe.com.fadide.sisco.repository.ObservacionRepository;
 import pe.com.fadide.sisco.repository.SupervisionRepository;
 import pe.com.fadide.sisco.repository.UsuarioRepository;
+import pe.com.fadide.sisco.security.UsuarioActual;
 import pe.com.fadide.sisco.util.Especificaciones;
 
 // Patrón Singleton: bean de Spring con una única instancia
@@ -32,24 +34,30 @@ public class SupervisionService {
     private final EvidenciaRepository evidenciaRepository;
     private final UsuarioRepository usuarioRepository;
     private final NotificacionService notificacionService;
+    private final UsuarioActual usuarioActual;
 
     public SupervisionService(SupervisionRepository supervisionRepository,
                               ContratoRepository contratoRepository,
                               ObservacionRepository observacionRepository,
                               EvidenciaRepository evidenciaRepository,
                               UsuarioRepository usuarioRepository,
-                              NotificacionService notificacionService) {
+                              NotificacionService notificacionService,
+                              UsuarioActual usuarioActual) {
         this.supervisionRepository = supervisionRepository;
         this.contratoRepository = contratoRepository;
         this.observacionRepository = observacionRepository;
         this.evidenciaRepository = evidenciaRepository;
         this.usuarioRepository = usuarioRepository;
         this.notificacionService = notificacionService;
+        this.usuarioActual = usuarioActual;
     }
 
     @Transactional(readOnly = true)
     public List<SupervisionResponse> listar() {
-        return supervisionRepository.listarTodas().stream().map(SupervisionResponse::from).toList();
+        // El supervisor solo ve las supervisiones de sus obras asignadas
+        return supervisionRepository.listarTodas().stream()
+                .filter(s -> usuarioActual.puedeVer(s.getContrato().getProyecto()))
+                .map(SupervisionResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -71,17 +79,19 @@ public class SupervisionService {
             throw new ConflictException("El contrato ya tiene una supervisión asociada");
         }
         Usuario autor = buscarUsuarioPorCorreo(correoAutenticado);
+        Contrato contrato = buscarContrato(request.idContrato());
+        usuarioActual.verificarObraAsignada(contrato.getProyecto());
         Supervision supervision = Supervision.builder()
                 .fechaRegistro(request.fecha())
                 .avancePorcentual(request.avance())
                 .observaciones(request.descripcion())
-                .contrato(buscarContrato(request.idContrato()))
+                .contrato(contrato)
                 .usuario(autor)
                 .tipoAutor(autor.getRol().getNombre())
                 .build();
         Supervision guardada = supervisionRepository.save(supervision);
-        // El gestor ve el avance en el detalle del contrato (para la conformidad de pagos)
-        notificacionService.notificarRoles(java.util.Set.of("ADMIN", "GESTOR"), "SUPERVISION_REGISTRADA",
+        // El gestor de la obra ve el avance en el detalle del contrato (para la conformidad de pagos)
+        notificacionService.notificarObra(contrato.getProyecto().getIdProyecto(), "SUPERVISION_REGISTRADA",
                 "Supervisión en " + guardada.getContrato().getNumeroContrato(),
                 autor.getNombreCompleto() + " registró una supervisión con " + request.avance() + " % de avance físico en el contrato "
                         + guardada.getContrato().getNumeroContrato() + ".",
@@ -92,19 +102,23 @@ public class SupervisionService {
     @Transactional
     public SupervisionResponse actualizar(Long id, SupervisionRequest request) {
         Supervision supervision = buscar(id);
+        usuarioActual.verificarObraAsignada(supervision.getContrato().getProyecto());
         if (supervisionRepository.existsByContratoIdAndIdSupervisionNot(request.idContrato(), id)) {
             throw new ConflictException("El contrato ya tiene una supervisión asociada");
         }
         supervision.setFechaRegistro(request.fecha());
         supervision.setAvancePorcentual(request.avance());
         supervision.setObservaciones(request.descripcion());
-        supervision.setContrato(buscarContrato(request.idContrato()));
+        Contrato contrato = buscarContrato(request.idContrato());
+        usuarioActual.verificarObraAsignada(contrato.getProyecto());
+        supervision.setContrato(contrato);
         return SupervisionResponse.from(supervisionRepository.save(supervision));
     }
 
     @Transactional
     public void eliminar(Long id) {
         Supervision supervision = buscar(id);
+        usuarioActual.verificarObraAsignada(supervision.getContrato().getProyecto());
         if (observacionRepository.existsBySupervisionId(id) || evidenciaRepository.existsBySupervisionId(id)) {
             throw new ConflictException(
                     "No se puede eliminar la supervisión porque tiene observaciones o evidencias asociadas");
@@ -130,6 +144,7 @@ public class SupervisionService {
     // Listado paginado con búsqueda y filtros (GET /api/{recurso}/page)
     @Transactional(readOnly = true)
     public PageResponse<SupervisionResponse> buscar(FiltroBusqueda filtro, Pageable pageable) {
-        return PageResponse.of(supervisionRepository.findAll(Especificaciones.supervisiones(filtro), pageable), SupervisionResponse::from);
+        Specification<Supervision> spec = usuarioActual.filtrar(Especificaciones.supervisiones(filtro), "contrato", "proyecto");
+        return PageResponse.of(supervisionRepository.findAll(spec, pageable), SupervisionResponse::from);
     }
 }

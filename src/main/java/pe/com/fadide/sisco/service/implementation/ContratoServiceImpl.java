@@ -5,6 +5,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,7 @@ import pe.com.fadide.sisco.repository.PagoRepository;
 import pe.com.fadide.sisco.repository.PenalidadRepository;
 import pe.com.fadide.sisco.repository.ProyectoRepository;
 import pe.com.fadide.sisco.repository.SupervisionRepository;
+import pe.com.fadide.sisco.security.UsuarioActual;
 import pe.com.fadide.sisco.service.ContratoService;
 import pe.com.fadide.sisco.util.Especificaciones;
 
@@ -33,17 +35,24 @@ public class ContratoServiceImpl implements ContratoService {
     private final PagoRepository pagoRepository;
     private final PenalidadRepository penalidadRepository;
     private final SupervisionRepository supervisionRepository;
+    private final UsuarioActual usuarioActual;
 
     @Override
+    @Transactional(readOnly = true)
     public List<ContratoResponseDTO> findAll() {
+        // El gestor y el supervisor solo ven los contratos de sus obras asignadas
         return contratoRepository.findAll().stream()
+                .filter(c -> usuarioActual.puedeVer(c.getProyecto()))
                 .map(this::toResponse)
                 .toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ContratoResponseDTO findById(Long id) {
-        return toResponse(getOrThrow(id));
+        Contrato contrato = getOrThrow(id);
+        usuarioActual.verificarObraAsignada(contrato.getProyecto());
+        return toResponse(contrato);
     }
 
     @Override
@@ -63,6 +72,8 @@ public class ContratoServiceImpl implements ContratoService {
         Proyecto proyecto = proyectoRepository.findById(dto.getIdProyecto())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Proyecto no encontrado con ID: " + dto.getIdProyecto()));
+        // Regla: el gestor solo registra contratos en las obras que tiene asignadas
+        usuarioActual.verificarObraAsignada(proyecto);
 
         Contrato contrato = Contrato.builder()
                 .numeroContrato(dto.getNumeroContrato())
@@ -79,6 +90,7 @@ public class ContratoServiceImpl implements ContratoService {
     @Override
     public void deleteById(Long id) {
         Contrato contrato = getOrThrow(id);
+        usuarioActual.verificarObraAsignada(contrato.getProyecto());
 
         // Regla: no se puede eliminar un contrato con pagos asociados
         if (pagoRepository.existsByContrato_IdContrato(id)) {
@@ -121,6 +133,7 @@ public class ContratoServiceImpl implements ContratoService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ContratoResponseDTO> buscar(FiltroBusqueda filtro, Pageable pageable) {
-        return PageResponse.of(contratoRepository.findAll(Especificaciones.contratos(filtro), pageable), this::toResponse);
+        Specification<Contrato> spec = usuarioActual.filtrar(Especificaciones.contratos(filtro), "proyecto");
+        return PageResponse.of(contratoRepository.findAll(spec, pageable), this::toResponse);
     }
 }

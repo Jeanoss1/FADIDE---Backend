@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import pe.com.fadide.sisco.security.UsuarioActual;
 import pe.com.fadide.sisco.exception.BadRequestException;
 import pe.com.fadide.sisco.exception.ConflictException;
 import pe.com.fadide.sisco.exception.ResourceNotFoundException;
@@ -26,15 +27,21 @@ public class LicenciaService {
 
     private final LicenciaRepository licenciaRepository;
     private final ProyectoRepository proyectoRepository;
+    private final UsuarioActual usuarioActual;
 
-    public LicenciaService(LicenciaRepository licenciaRepository, ProyectoRepository proyectoRepository) {
+    public LicenciaService(LicenciaRepository licenciaRepository, ProyectoRepository proyectoRepository,
+                           UsuarioActual usuarioActual) {
         this.licenciaRepository = licenciaRepository;
         this.proyectoRepository = proyectoRepository;
+        this.usuarioActual = usuarioActual;
     }
 
     @Transactional(readOnly = true)
     public List<LicenciaResponse> listar() {
-        return licenciaRepository.findAll().stream().map(LicenciaResponse::from).toList();
+        // El gestor solo ve las licencias de sus obras asignadas
+        return licenciaRepository.findAll().stream()
+                .filter(l -> usuarioActual.puedeVer(l.getProyecto()))
+                .map(LicenciaResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +64,7 @@ public class LicenciaService {
         }
         LocalDate hoy = LocalDate.now();
         return licenciaRepository.buscarPorVencer(hoy, hoy.plusDays(dias)).stream()
+                .filter(l -> usuarioActual.puedeVer(l.getProyecto()))
                 .map(LicenciaResponse::from)
                 .toList();
     }
@@ -82,6 +90,7 @@ public class LicenciaService {
     @Transactional
     public LicenciaResponse actualizar(Long id, LicenciaRequest request) {
         Licencia licencia = buscar(id);
+        usuarioActual.verificarObraAsignada(licencia.getProyecto());
         validarFechas(request);
         if (licenciaRepository.existsByNumeroAndIdLicenciaNot(request.numero(), id)) {
             throw new ConflictException("Ya existe una licencia con el número " + request.numero());
@@ -98,7 +107,9 @@ public class LicenciaService {
 
     @Transactional
     public void eliminar(Long id) {
-        licenciaRepository.delete(buscar(id));
+        Licencia licencia = buscar(id);
+        usuarioActual.verificarObraAsignada(licencia.getProyecto());
+        licenciaRepository.delete(licencia);
     }
 
     private Licencia buscar(Long id) {
@@ -106,9 +117,12 @@ public class LicenciaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Licencia no encontrada con id " + id));
     }
 
+    // Además de buscarla, verifica que la obra esté asignada al gestor
     private Proyecto buscarProyecto(Long idProyecto) {
-        return proyectoRepository.findById(idProyecto)
+        Proyecto proyecto = proyectoRepository.findById(idProyecto)
                 .orElseThrow(() -> new ResourceNotFoundException("Proyecto no encontrado con id " + idProyecto));
+        usuarioActual.verificarObraAsignada(proyecto);
+        return proyecto;
     }
 
     private void validarFechas(LicenciaRequest request) {
@@ -120,6 +134,7 @@ public class LicenciaService {
     // Listado paginado con búsqueda y filtros (GET /api/{recurso}/page)
     @Transactional(readOnly = true)
     public PageResponse<LicenciaResponse> buscar(FiltroBusqueda filtro, Pageable pageable) {
-        return PageResponse.of(licenciaRepository.findAll(Especificaciones.licencias(filtro), pageable), LicenciaResponse::from);
+        return PageResponse.of(licenciaRepository.findAll(
+                usuarioActual.filtrar(Especificaciones.licencias(filtro), "proyecto"), pageable), LicenciaResponse::from);
     }
 }

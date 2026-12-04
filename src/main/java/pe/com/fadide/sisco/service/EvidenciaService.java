@@ -19,6 +19,7 @@ import pe.com.fadide.sisco.model.Evidencia;
 import pe.com.fadide.sisco.model.Supervision;
 import pe.com.fadide.sisco.repository.EvidenciaRepository;
 import pe.com.fadide.sisco.repository.SupervisionRepository;
+import pe.com.fadide.sisco.security.UsuarioActual;
 
 // Patrón Singleton: bean de Spring con una única instancia
 @Service
@@ -27,13 +28,16 @@ public class EvidenciaService {
     private final EvidenciaRepository evidenciaRepository;
     private final SupervisionRepository supervisionRepository;
     private final AlmacenamientoService almacenamiento;
+    private final UsuarioActual usuarioActual;
 
     public EvidenciaService(EvidenciaRepository evidenciaRepository,
                             SupervisionRepository supervisionRepository,
-                            AlmacenamientoService almacenamiento) {
+                            AlmacenamientoService almacenamiento,
+                            UsuarioActual usuarioActual) {
         this.evidenciaRepository = evidenciaRepository;
         this.supervisionRepository = supervisionRepository;
         this.almacenamiento = almacenamiento;
+        this.usuarioActual = usuarioActual;
     }
 
 
@@ -107,6 +111,7 @@ public class EvidenciaService {
     @Transactional
     public EvidenciaResponse actualizar(Long id, EvidenciaRequest request) {
         Evidencia evidencia = buscar(id);
+        usuarioActual.verificarObraAsignada(evidencia.getSupervision().getContrato().getProyecto());
         // En una evidencia con archivo, el nombre original no se reemplaza por una URL
         if (evidencia.getArchivo() == null) {
             evidencia.setImagen(request.imagen().trim());
@@ -120,6 +125,7 @@ public class EvidenciaService {
     @Transactional
     public void eliminar(Long id) {
         Evidencia evidencia = buscar(id);
+        usuarioActual.verificarObraAsignada(evidencia.getSupervision().getContrato().getProyecto());
         evidenciaRepository.delete(evidencia);
         evidenciaRepository.flush();
         if (evidencia.getArchivo() != null) {
@@ -132,9 +138,12 @@ public class EvidenciaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Evidencia no encontrada con id " + id));
     }
 
+    // Además de buscarla, verifica que la obra de la supervisión esté asignada al supervisor
     private Supervision buscarSupervision(Long idSupervision) {
-        return supervisionRepository.findById(idSupervision)
+        Supervision supervision = supervisionRepository.findById(idSupervision)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Supervisión no encontrada con id " + idSupervision));
+        usuarioActual.verificarObraAsignada(supervision.getContrato().getProyecto());
+        return supervision;
     }
 }

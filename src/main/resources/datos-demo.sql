@@ -44,7 +44,7 @@ DO $$
 DECLARE
     hoy DATE := CURRENT_DATE;
     r_gestor BIGINT; r_supervisor BIGINT;
-    u_sup1 BIGINT; u_sup2 BIGINT;
+    u_sup1 BIGINT; u_sup2 BIGINT; u_gest BIGINT;
     c1 BIGINT; c2 BIGINT; c3 BIGINT; c4 BIGINT; c5 BIGINT;
     k1 BIGINT; k2 BIGINT; k3 BIGINT; k4 BIGINT; k5 BIGINT;
     p1 BIGINT; p2 BIGINT; p3 BIGINT; p4 BIGINT; p5 BIGINT; p6 BIGINT;
@@ -65,6 +65,7 @@ BEGIN
     -- Usuarios: ya insertados arriba
     SELECT id_usuario INTO u_sup1 FROM usuarios WHERE correo = 'supervisor@fadide.com';
     SELECT id_usuario INTO u_sup2 FROM usuarios WHERE correo = 'supervisor2@fadide.com';
+    SELECT id_usuario INTO u_gest FROM usuarios WHERE correo = 'gestor@fadide.com';
 
     -- ---------- Clientes ----------
     INSERT INTO clientes (razon_social, ruc, direccion, telefono) VALUES ('Inmobiliaria Los Andes Cajamarca S.A.C.', '20601234561', 'Jr. Amalia Puga 450, Cajamarca', '076-361245') RETURNING id_cliente INTO c1;
@@ -87,6 +88,12 @@ BEGIN
     INSERT INTO proyectos (nombre, ubicacion, estado, id_cliente) VALUES ('Planta de Procesamiento Valle Verde', 'Baños del Inca, Cajamarca', 'PAUSADO', c4) RETURNING id_proyecto INTO p4;
     INSERT INTO proyectos (nombre, ubicacion, estado, id_cliente) VALUES ('Remodelación Hotel Cumbe Mayo', 'Jr. Silva Santisteban 330, Cajamarca', 'FINALIZADO', c5) RETURNING id_proyecto INTO p5;
     INSERT INTO proyectos (nombre, ubicacion, estado, id_cliente) VALUES ('Condominio Los Andes II', 'Av. Hoyos Rubio s/n, Cajamarca', 'PLANIFICADO', c1) RETURNING id_proyecto INTO p6;
+
+    -- Responsables asignados por el ADMIN: gestor (contratos y pagos) y supervisor (campo) por obra.
+    -- La obra p6 queda sin responsables para demostrar la asignación desde el sistema.
+    UPDATE proyectos SET id_gestor = u_gest WHERE id_proyecto IN (p1, p2, p3, p4, p5);
+    UPDATE proyectos SET id_supervisor = u_sup1 WHERE id_proyecto IN (p1, p2, p5);
+    UPDATE proyectos SET id_supervisor = u_sup2 WHERE id_proyecto IN (p3, p4);
 
     INSERT INTO proyecto_contratista (id_proyecto, id_contratista) VALUES
         (p1, k1), (p1, k2), (p1, k3), (p2, k1), (p2, k5), (p3, k1), (p3, k2),
@@ -169,3 +176,34 @@ BEGIN
 
     RAISE NOTICE 'Datos de demostración insertados correctamente.';
 END $$;
+
+-- ---------- Responsables de obra en bases creadas antes de la asignación por obra ----------
+-- Se ejecuta una sola vez (si ninguna obra tiene responsables): cada obra con contrato recibe
+-- como supervisor a quien registró su última supervisión y como gestor al primer gestor activo.
+UPDATE proyectos p SET id_supervisor = x.id_usuario
+FROM (SELECT DISTINCT ON (c.id_proyecto) c.id_proyecto, s.id_usuario
+      FROM supervisiones s
+      JOIN contratos c ON c.id_contrato = s.id_contrato
+      JOIN usuarios u ON u.id_usuario = s.id_usuario
+      JOIN roles r ON r.id_rol = u.id_rol
+      WHERE r.nombre = 'SUPERVISOR'
+      ORDER BY c.id_proyecto, s.fecha_registro DESC) x
+WHERE p.id_proyecto = x.id_proyecto
+  AND NOT EXISTS (SELECT 1 FROM proyectos WHERE id_supervisor IS NOT NULL OR id_gestor IS NOT NULL);
+
+UPDATE proyectos p SET id_gestor = (SELECT u.id_usuario FROM usuarios u JOIN roles r ON r.id_rol = u.id_rol
+                                    WHERE r.nombre = 'GESTOR' AND u.activo ORDER BY u.id_usuario LIMIT 1)
+WHERE EXISTS (SELECT 1 FROM contratos c WHERE c.id_proyecto = p.id_proyecto)
+  AND NOT EXISTS (SELECT 1 FROM proyectos WHERE id_gestor IS NOT NULL);
+
+-- ---------- Residentes de obra (designados por el contratista; nombres ficticios) ----------
+-- Solo completa las obras de demostración que aún no tienen residente.
+UPDATE proyectos p SET residente = r.residente, cip_residente = r.cip
+FROM (VALUES
+    ('Edificio Multifamiliar Los Andes', 'Ing. Miguel Torres Cueva', '184523'),
+    ('Pabellón de Aulas San Marcos', 'Ing. Patricia Salazar Mendoza', '176390'),
+    ('Ampliación Clínica Santa Apolonia', 'Ing. Jorge Quispe Alvarado', '192847'),
+    ('Planta de Procesamiento Valle Verde', 'Ing. Andrea Rojas Becerra', '168215'),
+    ('Remodelación Hotel Cumbe Mayo', 'Ing. Luis Vásquez Chilón', '159732')
+) AS r(nombre, residente, cip)
+WHERE p.nombre = r.nombre AND p.residente IS NULL;

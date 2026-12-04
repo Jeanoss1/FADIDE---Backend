@@ -12,6 +12,12 @@ public interface NotificacionService {
      */
     void notificarRoles(Set<String> roles, String tipo, String titulo, String mensaje, String ruta, String clave);
 
+    /**
+     * Notifica lo ocurrido en una obra a los administradores y al gestor asignado a esa obra
+     * (no a todos los gestores), con las mismas reglas que notificarRoles.
+     */
+    void notificarObra(Long idProyecto, String tipo, String titulo, String mensaje, String ruta, String clave);
+
     NotificacionResponseDTO.Bandeja bandeja(String correo);
 
     void marcarLeida(Long idNotificacion, String correo);

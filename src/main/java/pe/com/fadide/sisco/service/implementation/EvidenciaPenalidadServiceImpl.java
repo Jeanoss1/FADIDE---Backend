@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
+import pe.com.fadide.sisco.security.UsuarioActual;
 import pe.com.fadide.sisco.exception.BadRequestException;
 import pe.com.fadide.sisco.exception.ResourceNotFoundException;
 import pe.com.fadide.sisco.dto.ArchivoDescarga;
@@ -29,6 +30,7 @@ public class EvidenciaPenalidadServiceImpl implements EvidenciaPenalidadService 
     private final EvidenciaPenalidadRepository evidenciaPenalidadRepository;
     private final PenalidadRepository penalidadRepository;
     private final AlmacenamientoService almacenamiento;
+    private final UsuarioActual usuarioActual;
 
     @Override
     @Transactional(readOnly = true)
@@ -85,6 +87,7 @@ public class EvidenciaPenalidadServiceImpl implements EvidenciaPenalidadService 
     @Transactional
     public void eliminar(Long idEvidenciaPenalidad) {
         EvidenciaPenalidad evidencia = buscar(idEvidenciaPenalidad);
+        usuarioActual.verificarObraAsignada(evidencia.getPenalidad().getContrato().getProyecto());
         evidenciaPenalidadRepository.delete(evidencia);
         evidenciaPenalidadRepository.flush();
         almacenamiento.eliminar(evidencia.getArchivo());
@@ -95,9 +98,12 @@ public class EvidenciaPenalidadServiceImpl implements EvidenciaPenalidadService 
                 .orElseThrow(() -> new ResourceNotFoundException("Evidencia de penalidad no encontrada con id " + id));
     }
 
+    // Además de buscarla, verifica que la penalidad sea de una obra asignada al gestor
     private Penalidad buscarPenalidad(Long idPenalidad) {
-        return penalidadRepository.findById(idPenalidad)
+        Penalidad penalidad = penalidadRepository.findById(idPenalidad)
                 .orElseThrow(() -> new ResourceNotFoundException("Penalidad no encontrada con id " + idPenalidad));
+        usuarioActual.verificarObraAsignada(penalidad.getContrato().getProyecto());
+        return penalidad;
     }
 
     private EvidenciaPenalidadResponseDTO toDTO(EvidenciaPenalidad e) {
