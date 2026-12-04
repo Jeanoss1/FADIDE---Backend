@@ -57,12 +57,14 @@ public class ProyectoController {
         return ResponseEntity.ok(proyectoService.obtener(id));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
+    // Solo el ADMIN registra obras y les asigna gestor y supervisor
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ProyectoResponse> crear(@Valid @RequestBody ProyectoRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(proyectoService.crear(request));
     }
 
+    // El GESTOR edita los datos de sus obras asignadas, pero no cambia los responsables
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
     @PutMapping("/{id}")
     public ResponseEntity<ProyectoResponse> actualizar(@PathVariable Long id,
@@ -70,7 +72,7 @@ public class ProyectoController {
         return ResponseEntity.ok(proyectoService.actualizar(id, request));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         proyectoService.eliminar(id);

@@ -12,7 +12,13 @@ public record ProyectoResponse(
         String ubicacion,
         EstadoProyecto estado,
         ClienteResponse cliente,
-        List<ContratistaResponse> contratistas
+        List<ContratistaResponse> contratistas,
+        String residente,
+        String cipResidente,
+        Long idGestor,
+        String gestor,
+        Long idSupervisor,
+        String supervisor
 ) {
 
     // Factory: convierte la entidad en DTO de salida
@@ -26,7 +32,13 @@ public record ProyectoResponse(
                 proyecto.getContratistas().stream()
                         .map(ContratistaResponse::from)
                         .sorted(Comparator.comparing(ContratistaResponse::idContratista))
-                        .toList()
+                        .toList(),
+                proyecto.getResidente(),
+                proyecto.getCipResidente(),
+                proyecto.getGestor() != null ? proyecto.getGestor().getIdUsuario() : null,
+                proyecto.getGestor() != null ? proyecto.getGestor().getNombreCompleto() : null,
+                proyecto.getSupervisor() != null ? proyecto.getSupervisor().getIdUsuario() : null,
+                proyecto.getSupervisor() != null ? proyecto.getSupervisor().getNombreCompleto() : null
         );
     }
 }

@@ -92,6 +92,18 @@ public final class Especificaciones {
         };
     }
 
+    // Registros de las obras asignadas a un usuario: campo = "gestor" o "supervisor" de Proyecto;
+    // rutaHastaObra = camino desde la entidad hasta Proyecto (vacío si la entidad es Proyecto)
+    public static <T> Specification<T> asignadaA(String campo, Long idUsuario, String... rutaHastaObra) {
+        return (root, query, cb) -> {
+            Path<?> path = root;
+            for (String paso : rutaHastaObra) {
+                path = path.get(paso);
+            }
+            return cb.equal(path.get(campo).get("idUsuario"), idUsuario);
+        };
+    }
+
     public static Specification<Contrato> contratos(FiltroBusqueda f) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
